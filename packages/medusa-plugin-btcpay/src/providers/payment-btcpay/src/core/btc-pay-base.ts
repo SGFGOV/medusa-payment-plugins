@@ -46,7 +46,6 @@ import type {
 } from "@medusajs/types/dist/payment";
 import _ from "lodash";
 import type { BtcOptions } from "../types";
-import { stringifyWithMaskedPII } from "../utils/mask-pii";
 import {
     InvoicesApi as Btcpay,
     type CreateInvoiceRequest,
