@@ -19,7 +19,7 @@ For support or questions, please contact:
 
 ## Compatibility
 
-Requires Medusa `>=2.12.3` (tested on `2.21.2`) and Node.js `>=20.19`.
+Requires Medusa `>=2.23.0` (tested on `2.23.1`) and Node.js `^20.19.0 || >=22.12.0`.
 
 ## Installation
 
