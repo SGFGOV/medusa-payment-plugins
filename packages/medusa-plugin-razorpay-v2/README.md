@@ -17,6 +17,10 @@ For support or questions, please contact:
 - 🔒 Secure Transactions: Built with security best practices
 - ⚡ Easy Integration: Simple setup process for your Medusa store
 
+## Compatibility
+
+Requires Medusa `>=2.12.3` (tested on `2.21.2`) and Node.js `>=20.19`.
+
 ## Installation
 
 Install Payment-Razorpay using yarn:
