@@ -55,6 +55,7 @@ import type {
     WebhookEventData
 } from "../types";
 import { getAmountFromSmallestUnit } from "../utils/get-smallest-unit";
+import { stringifyWithMaskedPII } from "../utils/mask-pii";
 import { updateRazorpayCustomerMetadataWorkflow } from "../workflows/update-razorpay-customer-metadata";
 
 class RazorpayBase extends AbstractPaymentProvider<RazorpayOptions> {
@@ -661,7 +662,9 @@ class RazorpayBase extends AbstractPaymentProvider<RazorpayOptions> {
         const data = webhookData.data;
 
         logger.info(
-            `Received Razorpay webhook event: ${(data as { event?: string })?.event}`
+            `Received Razorpay webhook body as object : ${stringifyWithMaskedPII(
+                webhookData.data
+            )}`
         );
         try {
             if (!webhookSignature || !webhookSecret) {
@@ -678,7 +681,7 @@ class RazorpayBase extends AbstractPaymentProvider<RazorpayOptions> {
             }
         } catch (error) {
             logger.error(
-                `Razorpay webhook validation failed: ${(error as Error)?.message}`
+                `Razorpay webhook validation failed : ${stringifyWithMaskedPII(error)}`
             );
 
             return { action: PaymentActions.FAILED };
