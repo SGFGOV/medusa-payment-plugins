@@ -29,6 +29,10 @@ No hassle, no fuss! Install Payment-Razorpay effortlessly with npm:
 [RAZORPAY](https://razorpay.com) an immensely popular payment gateway with a host of features. 
 This provider enables the razorpay payment interface on [medusa](https://medusajs.com) commerce stack
 
+## Compatibility
+
+Requires Medusa `>=2.23.0` (tested on `2.23.1`) and Node.js `^20.19.0 || >=22.12.0`.
+
 ## Installation
 
 Use the package manager npm to install Payment-Razorpay.
