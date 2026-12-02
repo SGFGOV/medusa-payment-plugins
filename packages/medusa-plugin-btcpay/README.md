@@ -22,7 +22,7 @@ yarn add medusa-plugin-btcpay
 
 ## Compatibility
 
-Requires Medusa `>=2.23.0` (tested on `2.23.1`) and Node.js `>=20.19`.
+Requires Medusa `>=2.23.0` (tested on `2.23.1`) and Node.js `^20.19.0 || >=22.12.0`.
 
 ## Usage
 
