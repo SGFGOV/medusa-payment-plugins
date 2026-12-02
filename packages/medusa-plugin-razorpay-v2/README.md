@@ -31,7 +31,7 @@ This provider enables the razorpay payment interface on [medusa](https://medusaj
 
 ## Compatibility
 
-Requires Medusa `>=2.12.3` (tested on `2.21.2`) and Node.js `>=20.19`.
+Requires Medusa `>=2.23.0` (tested on `2.23.1`) and Node.js `>=20.19`.
 
 ## Installation
 
