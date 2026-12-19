@@ -41,6 +41,11 @@ A cryptocurrency payment plugin that integrates BTCPay Server with Medusa.js. Th
 
 [View Plugin Documentation](./packages/medusa-plugin-btcpay/README.md)
 
+### 3. Stapleport Collect
+A Medusa v2 backend provider for USD carts paid in USDT on BSC. Includes an SP testnet mode for invoice testing.
+
+[View Plugin Documentation](./packages/medusa-plugin-stapleport/README.md)
+
 ## 🛠️ Additional Components
 
 - **Test Server**: A development server for testing payment integrations
