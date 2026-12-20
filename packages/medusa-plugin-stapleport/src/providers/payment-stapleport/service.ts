@@ -55,7 +55,14 @@ export class StapleportPayment extends AbstractPaymentProvider<Options> {
     }
 
     protected async client() {
-        const { createCollect } = await import("@stapleport/collect");
+        const { createCollect } = await import("@stapleport/collect").catch(
+            (cause: unknown) => {
+                throw new Error(
+                    "Cannot load @stapleport/collect. Install SDK 0.1.0 in the Medusa backend before using this provider.",
+                    { cause }
+                );
+            }
+        );
         const { network, treasury, rpcUrl } = this.options;
         return createCollect({ network, treasury, rpcUrl });
     }

@@ -15,16 +15,19 @@
         "typecheck": "tsc --noEmit",
         "test": "tsc && node --test test/*.test.cjs"
     },
-    "dependencies": {
-        "@stapleport/collect": "https://collect.stapleport.com/downloads/stapleport-collect-0.1.0.tgz"
-    },
     "devDependencies": {
         "@medusajs/framework": "^2.23.0",
         "@types/node": "^20.0.0",
         "typescript": "^5.8.3"
     },
     "peerDependencies": {
-        "@medusajs/framework": ">=2.23.0 <3"
+        "@medusajs/framework": ">=2.23.0 <3",
+        "@stapleport/collect": "0.1.0"
+    },
+    "peerDependenciesMeta": {
+        "@stapleport/collect": {
+            "optional": true
+        }
     },
     "engines": {
         "node": ">=22.12.0"

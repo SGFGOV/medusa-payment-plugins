@@ -29,9 +29,21 @@ function fixture(network = "bsc") {
     });
     return { provider, check };
 }
-test("load the real ESM client without sending requests", async () => {
+test("load the installed SDK or reject checkout if absent", async () => {
     const p = new StapleportPayment({}, options);
-    assert.equal(typeof (await p.client()).checkOrder, "function");
+    try {
+        await import("@stapleport/collect");
+    } catch (error) {
+        assert.equal(error.code, "ERR_MODULE_NOT_FOUND");
+        assert.match(error.message, /Cannot find package '@stapleport\/collect'/);
+        await assert.rejects(p.initiatePayment(input), /Install SDK 0\.1\.0/);
+        return;
+    }
+    const client = await p.client();
+    assert.equal(typeof client.createOrder, "function");
+    assert.equal(typeof client.checkOrder, "function");
+});
+test("reject missing network", () => {
     assert.throws(
         () => new StapleportPayment({}, { ...options, network: undefined }),
     );

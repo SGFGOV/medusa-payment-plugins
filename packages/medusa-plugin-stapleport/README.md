@@ -13,7 +13,17 @@ cd packages/medusa-plugin-stapleport
 npm pack
 ```
 
-Install the resulting tarball in your Medusa backend with your package manager. The test script compiles the provider and runs offline tests with simulated receipts. Tested with Medusa 2.23.1. The package depends on the [Collect SDK 0.1.0](https://collect.stapleport.com/downloads/stapleport-collect-0.1.0.tgz), distributed separately and marked UNLICENSED. Review its terms before deployment or redistribution.
+The provider builds and runs offline tests without downloading the SDK. Tests use simulated receipts and check that checkout fails when the SDK is missing. With the SDK installed they also load the real client. Tested with Medusa 2.23.1.
+
+## Install in the Medusa backend
+
+The [Collect SDK 0.1.0](https://collect.stapleport.com/downloads/stapleport-collect-0.1.0.tgz) is distributed separately and marked UNLICENSED. Review its terms before deployment or redistribution. Download the SDK and copy both tarballs into your backend directory, then run:
+
+```sh
+npm install ./stapleport-collect-0.1.0.tgz ./medusa-plugin-stapleport-0.1.0.tgz
+```
+
+The SDK is an optional peer for workspace builds and required for payments. Keep both files available to your deployment process when using local file dependencies.
 
 ## Configure
 
