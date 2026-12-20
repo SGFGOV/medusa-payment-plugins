@@ -17,7 +17,7 @@ The provider builds and runs offline tests without downloading the SDK. Tests us
 
 ## Install in the Medusa backend
 
-The [Collect SDK 0.1.0](https://collect.stapleport.com/downloads/stapleport-collect-0.1.0.tgz) is distributed separately and marked UNLICENSED. Review its terms before deployment or redistribution. Download the SDK and copy both tarballs into your backend directory, then run:
+The [Collect SDK 0.1.0](https://github.com/ZWJKFLC/collect-downloads/releases/download/2026-12-20/stapleport-collect-0.1.0.tgz) is distributed separately and marked UNLICENSED. Review its terms before deployment or redistribution. Download the SDK and copy both tarballs into your backend directory, then run:
 
 ```sh
 npm install ./stapleport-collect-0.1.0.tgz ./medusa-plugin-stapleport-0.1.0.tgz
