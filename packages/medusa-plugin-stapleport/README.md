@@ -51,3 +51,5 @@ Enable the provider (`pp_stapleport_collect`) for a USD region in Admin. Start w
 3. For `pending`, retain the session and retry completion after confirmation. Do not prompt a second transfer. For `requires_more`, check the receipt manually. Expired unpaid invoices return `canceled`. If the cart total changes, reconcile any payment first and create a new session.
 
 There is no storefront component, background polling, webhook, separate capture or automated refund. Deleting a session does not disable its address. Retain invoice records and reconcile partial, excess, late or abandoned payments manually, including when cart completion fails after a transfer. Never fulfill twice.
+
+Need help with setup or a test payment? Use `/ask` in [Collect support on Discord](https://discord.gg/R2mCNM9GgT). Keep keys, checkout links and customer details private.
