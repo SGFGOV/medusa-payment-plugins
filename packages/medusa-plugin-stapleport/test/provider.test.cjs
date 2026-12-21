@@ -29,16 +29,13 @@ function fixture(network = "bsc") {
     });
     return { provider, check };
 }
-test("load the installed SDK or reject checkout if absent", async () => {
+test("declare Collect as a runtime dependency for single-package installs", () => {
+    const manifest = require("medusa-plugin-stapleport/package.json");
+    assert.ok(manifest.dependencies?.["@stapleport/collect"]);
+    assert.equal(manifest.peerDependencies?.["@stapleport/collect"], undefined);
+});
+test("load the Collect client installed with the provider", async () => {
     const p = new StapleportPayment({}, options);
-    try {
-        await import("@stapleport/collect");
-    } catch (error) {
-        assert.equal(error.code, "ERR_MODULE_NOT_FOUND");
-        assert.match(error.message, /Cannot find package '@stapleport\/collect'/);
-        await assert.rejects(p.initiatePayment(input), /Install SDK 0\.1\.0/);
-        return;
-    }
     const client = await p.client();
     assert.equal(typeof client.createOrder, "function");
     assert.equal(typeof client.checkOrder, "function");

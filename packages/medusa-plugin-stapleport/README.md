@@ -2,28 +2,26 @@
 
 A backend payment provider for USD carts. The merchant accepts a fixed 1 USD = 1 USDT on BNB Smart Chain (BSC, chain 56). There is no price feed or currency conversion. Use only where that pricing policy is appropriate.
 
-## Install from this repository
+## Install in the Medusa backend
 
-Use Node 22.12+ and Yarn 4. From the repository root run:
+Use Node 22.12+ and Medusa v2 (tested with 2.23.1). Copy the plugin tarball into your backend directory and run:
 
 ```sh
-yarn install
+npm install ./medusa-plugin-stapleport-0.1.0.tgz
+```
+
+The package manager downloads [Collect SDK 0.1.0](https://github.com/ZWJKFLC/collect-downloads/releases/download/2026-12-20/stapleport-collect-0.1.0.tgz) automatically from GitHub Releases. Your install environment needs access to that release. Keep the plugin tarball and lockfile available for deployments. The SDK is marked UNLICENSED. Review its terms before deployment or redistribution.
+
+## Build the plugin tarball from source
+
+From the repository root, use Yarn 4 to install dependencies, compile the provider and run the tests. The tests load the real SDK and simulate payment receipts offline.
+
+```sh
+yarn install --immutable
 yarn workspace medusa-plugin-stapleport test
 cd packages/medusa-plugin-stapleport
 npm pack
 ```
-
-The provider builds and runs offline tests without downloading the SDK. Tests use simulated receipts and check that checkout fails when the SDK is missing. With the SDK installed they also load the real client. Tested with Medusa 2.23.1.
-
-## Install in the Medusa backend
-
-The [Collect SDK 0.1.0](https://github.com/ZWJKFLC/collect-downloads/releases/download/2026-12-20/stapleport-collect-0.1.0.tgz) is distributed separately and marked UNLICENSED. Review its terms before deployment or redistribution. Download the SDK and copy both tarballs into your backend directory, then run:
-
-```sh
-npm install ./stapleport-collect-0.1.0.tgz ./medusa-plugin-stapleport-0.1.0.tgz
-```
-
-The SDK is an optional peer for workspace builds and required for payments. Keep both files available to your deployment process when using local file dependencies.
 
 ## Configure
 
