@@ -10,11 +10,11 @@ Use Node 22.12+ and Medusa v2 (tested with 2.23.1). Copy the plugin tarball into
 npm install ./medusa-plugin-stapleport-0.1.0.tgz
 ```
 
-The package manager downloads [Collect SDK 0.1.0](https://github.com/ZWJKFLC/collect-downloads/releases/download/2026-12-20/stapleport-collect-0.1.0.tgz) automatically from GitHub Releases. Your install environment needs access to that release. Keep the plugin tarball and lockfile available for deployments. The SDK is marked UNLICENSED. Review its terms before deployment or redistribution.
+The package installs ethers from npm. It contains the invoice and contract reader code, so there is no SDK download or hosted order service. The merchant backend stores invoice terms in the Medusa session and queries the chain directly.
 
 ## Build the plugin tarball from source
 
-From the repository root, use Yarn 4 to install dependencies, compile the provider and run the tests. The tests load the real SDK and simulate payment receipts offline.
+From the repository root, use Yarn 4 to install dependencies, compile the provider and run the tests. The tests simulate JSON-RPC responses offline.
 
 ```sh
 yarn install --immutable
@@ -48,14 +48,16 @@ modules: [
 ]
 ```
 
-Set the treasury to the merchant's public receiving address on the selected network. No wallet key is required. Generate a random server-only session secret of at least 32 characters (e.g. `openssl rand -hex 32`). Use a different secret per store and keep it stable across workers and restarts. Changing the secret, network or treasury can invalidate pending invoices. An optional `rpcUrl` selects a trusted RPC endpoint for that chain. The backend needs access to both the Collect service and chain RPC.
+Set the treasury to the merchant's public receiving address on the selected network. No wallet key is required. Generate a random server-only session secret of at least 32 characters (e.g. `openssl rand -hex 32`). Use a different secret per store and keep it stable across workers and restarts. Changing the secret, network or treasury can invalidate pending invoices. An optional `rpcUrl` selects a trusted RPC endpoint for that chain. Use a trusted HTTPS endpoint that supports batch requests, finalized blocks and historical block reads. Its responses determine whether an order is paid. Protect the endpoint and keep the server clock synchronized.
+
+Invoices expire after 15 minutes. Preserve the signed invoice and session ID, including the channel, to reconcile receipts and sweep funds independently. This provider does not register orders with a hosted service or schedule sweeps. Reconcile any outstanding invoices from earlier SDK-based builds before upgrading, as they lack the local signature.
 
 Enable the provider (`pp_stapleport_collect`) for a USD region in Admin. Start with USDSP on SP testnet (78756). Even a verified test payment returns `requires_more` to prevent fulfillment. Set `network` to `"bsc"` only for real USDT payments.
 
 ## Storefront flow
 
 1. Initiate a payment session through Medusa and keep that session. Show its `data.invoice` fields: `address`, `amount`, `symbol`, `chainId`, `token` (contract) and `expiresAt` (Unix milliseconds). Ask the buyer to send exactly that amount on the displayed network before expiry.
-2. Once the buyer has sent payment, complete the cart through Medusa. Authorization checks the saved invoice against Collect and chain data. A browser confirmation or transaction screenshot cannot authorize an order. Only a verified BSC payment returns `captured`.
+2. Once the buyer has sent payment, complete the cart through Medusa. Authorization checks the saved invoice against finalized contract data, including cumulative receipts after sweeps. A browser confirmation or transaction screenshot cannot authorize an order. Only a verified BSC payment returns `captured`.
 3. For `pending`, retain the session and retry completion after confirmation. Do not prompt a second transfer. For `requires_more`, check the receipt manually. Expired unpaid invoices return `canceled`. If the cart total changes, reconcile any payment first and create a new session.
 
 There is no storefront component, background polling, webhook, separate capture or automated refund. Deleting a session does not disable its address. Retain invoice records and reconcile partial, excess, late or abandoned payments manually, including when cart completion fails after a transfer. Never fulfill twice.

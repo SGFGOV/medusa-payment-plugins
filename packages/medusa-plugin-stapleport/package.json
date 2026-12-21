@@ -16,7 +16,7 @@
         "test": "tsc && node --test test/*.test.cjs"
     },
     "dependencies": {
-        "@stapleport/collect": "https://github.com/ZWJKFLC/collect-downloads/releases/download/2026-12-20/stapleport-collect-0.1.0.tgz"
+        "ethers": "6.17.0"
     },
     "devDependencies": {
         "@medusajs/framework": "^2.23.0",

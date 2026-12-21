@@ -18,27 +18,21 @@ const context = { idempotency_key: "payses_a" };
 function fixture(network = "bsc") {
     const provider = new StapleportPayment({}, { ...options, network });
     const check = { status: "pending", paid: false, received: "0" };
-    provider.client = async () => ({
-        createOrder: async (request) => ({
-            ...request,
-            id: "ord_123",
-            baseline: "0",
-            network,
-        }),
+    const { localInvoices } = require("../.medusa/server/src/providers/payment-stapleport/invoice");
+    const invoices = localInvoices({ ...options, network }, async () => ({
+        treasury: options.treasury,
+        received: "0",
+    }));
+    provider.client = () => ({
+        createOrder: invoices.createOrder,
         checkOrder: async () => ({ ...check }),
     });
     return { provider, check };
 }
-test("declare Collect as a runtime dependency for single-package installs", () => {
+test("install without a separate SDK or external release archive", () => {
     const manifest = require("medusa-plugin-stapleport/package.json");
-    assert.ok(manifest.dependencies?.["@stapleport/collect"]);
-    assert.equal(manifest.peerDependencies?.["@stapleport/collect"], undefined);
-});
-test("load the Collect client installed with the provider", async () => {
-    const p = new StapleportPayment({}, options);
-    const client = await p.client();
-    assert.equal(typeof client.createOrder, "function");
-    assert.equal(typeof client.checkOrder, "function");
+    assert.match(manifest.dependencies.ethers, /^6\./);
+    assert.equal(manifest.dependencies["@stapleport/collect"], undefined);
 });
 test("reject missing network", () => {
     assert.throws(
@@ -73,7 +67,7 @@ test("retry uses same channel, another session cannot reuse it", async () => {
     const { provider } = fixture();
     const { data } = await provider.initiatePayment(input);
     const other = { session_id: "payses_b" };
-    assert.deepEqual((await provider.initiatePayment(input)).data, data);
+    assert.deepEqual((await provider.initiatePayment({ ...input, data })).data, data);
     assert.notEqual(
         (await provider.initiatePayment({ ...input, data: other })).data.invoice
             .channel,

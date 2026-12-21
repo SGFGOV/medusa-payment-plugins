@@ -11,10 +11,8 @@ import {
     PaymentActions,
     PaymentSessionStatus as Status
 } from "@medusajs/framework/utils";
+import { type Invoice, localInvoices, verifyInvoice } from "./invoice";
 
-type Invoice = Awaited<
-    ReturnType<StapleportPayment["initiatePayment"]>
->["data"]["invoice"];
 type Options = {
     treasury: string;
     sessionSecret: string;
@@ -54,10 +52,8 @@ export class StapleportPayment extends AbstractPaymentProvider<Options> {
             );
     }
 
-    protected async client() {
-        const { createCollect } = await import("@stapleport/collect");
-        const { network, treasury, rpcUrl } = this.options;
-        return createCollect({ network, treasury, rpcUrl });
+    protected client() {
+        return localInvoices(this.options);
     }
 
     private channel(session: unknown, amount: string) {
@@ -77,7 +73,17 @@ export class StapleportPayment extends AbstractPaymentProvider<Options> {
         const amount = price(input);
         const session = input.data?.session_id;
         const channel = this.channel(session, amount);
-        const invoice = await (await this.client()).createOrder({
+        if (input.data?.invoice) {
+            const saved = this.saved(input);
+            if (saved.invoice.amount !== amount)
+                throw new Error("Changed payment amount");
+            return {
+                id: saved.invoice.id,
+                status: Status.PENDING,
+                data: saved
+            };
+        }
+        const invoice = await this.client().createOrder({
             channel,
             amount
         });
@@ -97,12 +103,13 @@ export class StapleportPayment extends AbstractPaymentProvider<Options> {
             invoice.network !== this.options.network
         )
             throw new Error("Invoice does not match session");
+        verifyInvoice(invoice, this.options);
         return { invoice, session_id: data?.session_id };
     }
 
     private async inspect(input: GetPaymentStatusInput) {
         const saved = this.saved(input);
-        const check = await (await this.client()).checkOrder(saved.invoice);
+        const check = await this.client().checkOrder(saved.invoice);
         const data = { ...saved, check };
         if (
             check.status === "paid" &&

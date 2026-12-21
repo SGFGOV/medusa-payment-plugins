@@ -7526,15 +7526,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@stapleport/collect@https://github.com/ZWJKFLC/collect-downloads/releases/download/2026-12-20/stapleport-collect-0.1.0.tgz":
-  version: 0.1.0
-  resolution: "@stapleport/collect@https://github.com/ZWJKFLC/collect-downloads/releases/download/2026-12-20/stapleport-collect-0.1.0.tgz"
-  dependencies:
-    ethers: "npm:6.17.0"
-  checksum: 10c0/07ce78ad041ccbe0684c96d02c3328cae02684b58f76b982f91ca77f4459a803e369f9f266c19c2a15ced4f8534dd5d1f05aa419a0ebf2ef48c19c72c8a426a9
-  languageName: node
-  linkType: hard
-
 "@swc/core-darwin-arm64@npm:1.5.7":
   version: 1.5.7
   resolution: "@swc/core-darwin-arm64@npm:1.5.7"
@@ -14913,8 +14904,8 @@ __metadata:
   resolution: "medusa-plugin-stapleport@workspace:packages/medusa-plugin-stapleport"
   dependencies:
     "@medusajs/framework": "npm:^2.23.0"
-    "@stapleport/collect": "https://github.com/ZWJKFLC/collect-downloads/releases/download/2026-12-20/stapleport-collect-0.1.0.tgz"
     "@types/node": "npm:^20.0.0"
+    ethers: "npm:6.17.0"
     typescript: "npm:^5.8.3"
   peerDependencies:
     "@medusajs/framework": ">=2.23.0 <3"
