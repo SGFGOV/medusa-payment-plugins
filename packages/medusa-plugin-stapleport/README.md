@@ -54,6 +54,8 @@ Invoices expire after 15 minutes. Preserve the signed invoice and session ID, in
 
 Enable the provider (`pp_stapleport_collect`) for a USD region in Admin. Start with USDSP on SP testnet (78756). Even a verified test payment returns `requires_more` to prevent fulfillment. Set `network` to `"bsc"` only for real USDT payments.
 
+**Why the 90-second limit applies only to BSC.** The provider rejects a finalized BSC block older than 90 seconds to guard against stale RPC data. SP testnet (78756) produces blocks on demand to conserve resources. When there are no transactions, a healthy node can report the same finalized block for more than 90 seconds. The provider therefore skips this age limit on `sp-testnet` so checkout can start after an idle period. The 15-minute invoice expiry still applies on both networks.
+
 ## Storefront flow
 
 1. Initiate a payment session through Medusa and keep that session. Only show instructions for a fresh `pending` response with `data.payable === true` and a nonempty `data.invoice.address`. Display the address, amount, symbol, chainId, token contract and expiresAt (Unix milliseconds). Ask the buyer to send exactly that amount on the displayed network before expiry.
