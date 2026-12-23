@@ -1,0 +1,32 @@
+{
+    "name": "medusa-plugin-stapleport",
+    "version": "0.1.0",
+    "license": "MIT",
+    "description": "Medusa v2 payment provider for BSC USDT via Stapleport Collect",
+    "files": [
+        ".medusa/server"
+    ],
+    "exports": {
+        "./package.json": "./package.json",
+        "./providers/*": "./.medusa/server/src/providers/*/index.js"
+    },
+    "scripts": {
+        "build": "tsc",
+        "typecheck": "tsc --noEmit",
+        "test": "tsc && node --test test/*.test.cjs"
+    },
+    "dependencies": {
+        "ethers": "6.17.0"
+    },
+    "devDependencies": {
+        "@medusajs/framework": "^2.23.0",
+        "@types/node": "^20.0.0",
+        "typescript": "^5.8.3"
+    },
+    "peerDependencies": {
+        "@medusajs/framework": ">=2.23.0 <3"
+    },
+    "engines": {
+        "node": ">=22.12.0"
+    }
+}
