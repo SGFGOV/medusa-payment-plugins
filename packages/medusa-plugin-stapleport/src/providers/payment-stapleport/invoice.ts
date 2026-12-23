@@ -5,7 +5,7 @@ import { snapshot } from "./rpc";
 type Options = Parameters<typeof snapshot>[0] & { sessionSecret: string };
 export type Invoice = Awaited<
     ReturnType<ReturnType<typeof localInvoices>["createOrder"]>
->;
+> & { reconciliationAddress?: string; hold?: "expired" | "observed" };
 
 function signature(fields: object, secret: string) {
     return createHmac("sha256", secret)
@@ -33,6 +33,22 @@ export function verifyInvoice(invoice: Invoice, options: Options) {
         fields.network !== options.network
     )
         throw new Error("Invalid invoice or changed merchant configuration");
+}
+
+export function holdInvoice(
+    invoice: Invoice,
+    options: Options,
+    hold: "expired" | "observed"
+): Invoice {
+    if (invoice.hold === hold) return invoice;
+    const { signature: _tag, ...terms } = invoice;
+    const fields = {
+        ...terms,
+        hold,
+        address: "",
+        reconciliationAddress: invoice.reconciliationAddress ?? invoice.address
+    };
+    return { ...fields, signature: signature(fields, options.sessionSecret) };
 }
 
 export function localInvoices(options: Options, read = snapshot) {
@@ -66,12 +82,23 @@ export function localInvoices(options: Options, read = snapshot) {
         };
     }
 
-    async function checkOrder(
-        invoice: Awaited<ReturnType<typeof createOrder>>
-    ) {
-        const current = await read(options, invoice.channel, invoice);
+    async function checkOrder(invoice: Invoice) {
+        let observed: string | undefined;
+        let current: Awaited<ReturnType<typeof read>>;
+        try {
+            current = await read(options, invoice.channel, invoice, (value) => {
+                if (BigInt(value) > BigInt(invoice.baseline)) observed = value;
+            });
+        } catch (error) {
+            if (!observed) throw error;
+            return { status: "confirming", paid: false, received: observed };
+        }
+        if (
+            current.address !==
+            (invoice.reconciliationAddress ?? invoice.address)
+        )
+            throw new Error("Payment destination changed");
         for (const key of [
-            "address",
             "path",
             "chainId",
             "token",
@@ -89,7 +116,7 @@ export function localInvoices(options: Options, read = snapshot) {
         if (Math.max(now, time) >= invoice.expiresAt) {
             if (delta === 0n) status = "expired";
         } else if (now >= invoice.createdAt && delta >= 0n && delta < due) {
-            status = "pending";
+            status = delta === 0n ? "pending" : "confirming";
         } else if (
             delta === due &&
             now >= invoice.createdAt &&

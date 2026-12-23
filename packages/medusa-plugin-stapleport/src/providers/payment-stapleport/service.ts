@@ -11,7 +11,12 @@ import {
     PaymentActions,
     PaymentSessionStatus as Status
 } from "@medusajs/framework/utils";
-import { type Invoice, localInvoices, verifyInvoice } from "./invoice";
+import {
+    holdInvoice,
+    type Invoice,
+    localInvoices,
+    verifyInvoice
+} from "./invoice";
 
 type Options = {
     treasury: string;
@@ -77,11 +82,7 @@ export class StapleportPayment extends AbstractPaymentProvider<Options> {
             const saved = this.saved(input);
             if (saved.invoice.amount !== amount)
                 throw new Error("Changed payment amount");
-            return {
-                id: saved.invoice.id,
-                status: Status.PENDING,
-                data: saved
-            };
+            return { id: saved.invoice.id, ...(await this.refresh(input)) };
         }
         const invoice = await this.client().createOrder({
             channel,
@@ -90,7 +91,7 @@ export class StapleportPayment extends AbstractPaymentProvider<Options> {
         return {
             id: invoice.id,
             status: Status.PENDING,
-            data: { invoice, session_id: session }
+            data: { invoice, session_id: session, payable: true }
         };
     }
 
@@ -110,17 +111,59 @@ export class StapleportPayment extends AbstractPaymentProvider<Options> {
     private async inspect(input: GetPaymentStatusInput) {
         const saved = this.saved(input);
         const check = await this.client().checkOrder(saved.invoice);
-        const data = { ...saved, check };
+        const previous = input.data?.check as { received?: string } | undefined;
+        const observed =
+            saved.invoice.hold === "observed" ||
+            (previous?.received !== undefined &&
+                previous.received !== saved.invoice.baseline) ||
+            check.received !== saved.invoice.baseline;
+        if (saved.invoice.hold === "expired") {
+            check.status = observed ? "review" : "expired";
+            check.paid = false;
+        } else if (observed && check.status === "pending") {
+            check.status = "confirming";
+        } else if (observed && check.status === "expired") {
+            check.status = "review";
+        }
+        const payable = check.status === "pending" && !check.paid;
+        const data = {
+            ...saved,
+            invoice: payable
+                ? saved.invoice
+                : holdInvoice(
+                      saved.invoice,
+                      this.options,
+                      check.status === "expired" ? "expired" : "observed"
+                  ),
+            payable,
+            check
+        };
         if (
             check.status === "paid" &&
             check.paid &&
+            check.received ===
+                String(
+                    BigInt(saved.invoice.baseline) + BigInt(saved.invoice.due)
+                ) &&
             saved.invoice.network === "bsc"
         )
             return { status: Status.CAPTURED, data };
         if (check.status === "expired")
             return { status: Status.CANCELED, data };
-        if (check.status === "pending") return { status: Status.PENDING, data };
+        if (payable) return { status: Status.PENDING, data };
         return { status: Status.REQUIRES_MORE, data };
+    }
+
+    private async refresh(input: GetPaymentStatusInput) {
+        const { data, status } = await this.inspect(input);
+        if (data.payable) {
+            const { invoice, session_id, payable } = data;
+            return { data: { invoice, session_id, payable }, status };
+        }
+        return {
+            data,
+            status: status === Status.CAPTURED ? Status.REQUIRES_MORE : status
+        };
     }
 
     async authorizePayment(input: AuthorizePaymentInput) {
@@ -144,10 +187,11 @@ export class StapleportPayment extends AbstractPaymentProvider<Options> {
         const data = this.saved(input);
         if (price(input) !== data.invoice.amount)
             throw new Error("Create a new payment session for a changed total");
-        return { data };
+        return this.refresh(input);
     }
 
     async deletePayment(input: CancelPaymentInput) {
+        if (input.data?.invoice) return this.cancelPayment(input);
         return { data: input.data };
     }
 

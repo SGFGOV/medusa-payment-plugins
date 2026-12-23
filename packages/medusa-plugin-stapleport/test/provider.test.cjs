@@ -21,6 +21,7 @@ function fixture(network = "bsc") {
     const { localInvoices } = require("../.medusa/server/src/providers/payment-stapleport/invoice");
     const invoices = localInvoices({ ...options, network }, async () => ({
         treasury: options.treasury,
+        address: "0x2222222222222222222222222222222222222222",
         received: "0",
     }));
     provider.client = () => ({
@@ -102,6 +103,7 @@ for (const [status, paid, expected] of [
         const { provider, check } = fixture();
         const { data } = await provider.initiatePayment(input);
         Object.assign(check, { status, paid });
+        if (paid) check.received = data.invoice.due;
         assert.equal(
             (
                 await provider.authorizePayment({
@@ -120,11 +122,29 @@ for (const [status, paid, expected] of [
 test("testnet receipts never complete a cart", async () => {
     const { provider, check } = fixture("sp-testnet");
     const { data } = await provider.initiatePayment(input);
-    Object.assign(check, { status: "paid", paid: true });
+    Object.assign(check, { status: "paid", paid: true, received: data.invoice.due });
     assert.equal(
         (await provider.authorizePayment({ data, context })).status,
         "requires_more",
     );
+});
+test("a paid flag cannot authorize an inexact receipt", async () => {
+    const { provider, check } = fixture();
+    const { data } = await provider.initiatePayment(input);
+    Object.assign(check, { status: "paid", paid: true, received: "1" });
+    const result = await provider.authorizePayment({ data, context });
+    assert.equal(result.status, "requires_more");
+    assert.equal(result.data.payable, false);
+});
+test("a saved partial check from an earlier version survives a zero reading", async () => {
+    const { provider } = fixture();
+    const { data } = await provider.initiatePayment(input);
+    delete data.payable;
+    data.check = { status: "pending", paid: false, received: "1" };
+    const result = await provider.initiatePayment({ ...input, data });
+    assert.equal(result.status, "requires_more");
+    assert.equal(result.data.invoice.address, "");
+    assert.equal(result.data.payable, false);
 });
 test("partial receipts block cancellation, no synthetic refunds or webhook capture", async () => {
     const { provider, check } = fixture();

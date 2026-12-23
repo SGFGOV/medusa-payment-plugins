@@ -56,9 +56,10 @@ Enable the provider (`pp_stapleport_collect`) for a USD region in Admin. Start w
 
 ## Storefront flow
 
-1. Initiate a payment session through Medusa and keep that session. Show its `data.invoice` fields: `address`, `amount`, `symbol`, `chainId`, `token` (contract) and `expiresAt` (Unix milliseconds). Ask the buyer to send exactly that amount on the displayed network before expiry.
+1. Initiate a payment session through Medusa and keep that session. Only show instructions for a fresh `pending` response with `data.payable === true` and a nonempty `data.invoice.address`. Display the address, amount, symbol, chainId, token contract and expiresAt (Unix milliseconds). Ask the buyer to send exactly that amount on the displayed network before expiry.
 2. Once the buyer has sent payment, complete the cart through Medusa. Authorization checks the saved invoice against finalized contract data, including cumulative receipts after sweeps. A browser confirmation or transaction screenshot cannot authorize an order. Only a verified BSC payment returns `captured`.
-3. For `pending`, retain the session and retry completion after confirmation. Do not prompt a second transfer. For `requires_more`, check the receipt manually. Expired unpaid invoices return `canceled`. If the cart total changes, reconcile any payment first and create a new session.
+3. Refresh an existing session on the backend before reopening checkout. Serialize updates per session and persist the latest returned data, including the signed invoice. Never restore session data from the browser. Hide stale instructions and QR codes on errors or after the buyer has sent funds. Retry verification only. Do not prompt a second transfer.
+4. A partial receipt or a failed block confirmation after funds were observed puts the session on hold. Even if a later read returns zero, the signed invoice keeps its payment address hidden. Keep `reconciliationAddress` for accounting only. For `requires_more`, check the receipt before retrying authorization. Expired unpaid invoices return `canceled`. If the cart total changes, reconcile any payment first and create a new session.
 
 There is no storefront component, background polling, webhook, separate capture or automated refund. Deleting a session does not disable its address. Retain invoice records and reconcile partial, excess, late or abandoned payments manually, including when cart completion fails after a transfer. Never fulfill twice.
 

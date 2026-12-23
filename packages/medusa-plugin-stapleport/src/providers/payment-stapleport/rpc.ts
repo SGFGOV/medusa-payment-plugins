@@ -144,7 +144,8 @@ export async function snapshot(
         rpcUrl?: string;
     },
     channel: string,
-    saved?: BlockRef
+    saved?: BlockRef,
+    observe?: (received: string) => void
 ) {
     if (
         !Object.hasOwn(markets, options.network) ||
@@ -215,6 +216,7 @@ export async function snapshot(
     if (address === treasury || reserved.includes(address))
         throw new Error("Reserved payment address");
     const received = cumulative(payment, path, token, address);
+    observe?.(received);
 
     const [confirmation] = await batch([header(block)]);
     const verified = parseHeader(confirmation);

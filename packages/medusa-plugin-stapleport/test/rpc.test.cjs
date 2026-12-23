@@ -98,6 +98,8 @@ function fixture(t, network = "bsc") {
             assert.equal(init.method, "POST");
             assert.equal(init.redirect, "error");
             const body = JSON.parse(init.body);
+            if (state.failConfirmation && body.length === 1)
+                return new Response(null, { status: 503 });
             const reply = (call) => ({
                 id: call.id,
                 jsonrpc: "2.0",
@@ -129,6 +131,7 @@ async function initiate(t, network) {
     assert.equal(result.status, "pending");
     const data = JSON.parse(JSON.stringify(result.data));
     const { invoice } = data;
+    assert.equal(data.payable, true);
     assert.equal(invoice.address, address);
     assert.equal(id(invoice.channel), state.path);
     assert.equal(invoice.amount, input.amount);
@@ -157,7 +160,7 @@ test("BSC verifies the exact receipt before and after collection", async (t) => 
 });
 
 for (const [network, receipt, expected] of [
-    ["bsc", due - 1n, "pending"],
+    ["bsc", due - 1n, "requires_more"],
     ["bsc", due + 1n, "requires_more"],
     ["sp-testnet", due, "requires_more"],
 ]) {
@@ -166,10 +169,73 @@ for (const [network, receipt, expected] of [
         state.balance = receipt;
         const result = await provider.authorizePayment({ data, context });
         assert.equal(result.status, expected);
+        assert.equal(result.data.payable, false);
+        assert.equal(result.data.invoice.address, "");
         assert.equal(BigInt(result.data.check.received), receipt);
         await assert.rejects(provider.cancelPayment({ data }));
     });
 }
+
+test("partial receipts survive retries, updates and a zero reading", async (t) => {
+    const { provider, state, data } = await initiate(t);
+    state.balance = 1n;
+    const retry = await provider.initiatePayment({ ...input, data });
+    assert.equal(retry.status, "requires_more");
+    assert.equal(retry.data.check.status, "confirming");
+    assert.equal(retry.data.payable, false);
+    assert.equal(retry.data.invoice.address, "");
+    assert.equal(retry.data.invoice.reconciliationAddress, address);
+    const held = JSON.parse(JSON.stringify(retry.data));
+    delete held.check;
+    state.block++;
+    state.balance = 0n;
+    const updated = await provider.updatePayment({ ...input, data: held });
+    assert.equal(updated.status, "requires_more");
+    assert.equal(updated.data.payable, false);
+    assert.equal(updated.data.invoice.address, "");
+    assert.equal((await provider.retrievePayment(updated)).data.payable, false);
+    await assert.rejects(provider.cancelPayment(updated));
+    await assert.rejects(provider.deletePayment(updated));
+    const changed = { ...held.invoice, address, hold: undefined };
+    await assert.rejects(
+        provider.getPaymentStatus({ data: { ...held, invoice: changed } })
+    );
+    state.block++;
+    state.balance = due;
+    const refresh = await provider.updatePayment({ ...input, data: updated.data });
+    assert.equal(refresh.status, "requires_more");
+    assert.equal(refresh.data.payable, false);
+    const paid = await provider.authorizePayment({ data: refresh.data, context });
+    assert.equal(paid.status, "captured");
+    assert.equal(paid.data.payable, false);
+});
+
+test("a failed block confirmation after observing funds holds the session", async (t) => {
+    const { provider, state, data } = await initiate(t);
+    state.failConfirmation = true;
+    await assert.rejects(provider.updatePayment({ ...input, data }));
+    state.balance = due;
+    const held = await provider.authorizePayment({ data, context });
+    assert.equal(held.status, "requires_more");
+    assert.equal(held.data.check.paid, false);
+    state.failConfirmation = false;
+    state.balance = 0n;
+    state.block++;
+    const retried = await provider.getPaymentStatus(held);
+    assert.equal(retried.status, "requires_more");
+    assert.equal(retried.data.payable, false);
+    t.mock.method(Date, "now", () => data.invoice.expiresAt);
+    state.block++;
+    const expired = await provider.getPaymentStatus(retried);
+    assert.equal(expired.status, "requires_more");
+    assert.equal(expired.data.check.status, "review");
+});
+
+test("an empty payment can still be removed to change providers", async (t) => {
+    const { provider, data } = await initiate(t);
+    await provider.deletePayment({ data });
+    await provider.deletePayment({});
+});
 
 test("reject an invoice changed after initiation", async (t) => {
     const { provider, state, data } = await initiate(t);
@@ -212,7 +278,11 @@ test("expired invoices cancel only when empty and never capture late funds", asy
     const { provider, state, data } = await initiate(t);
     const stored = JSON.parse(JSON.stringify(data));
     t.mock.method(Date, "now", () => stored.invoice.expiresAt);
-    assert.equal((await provider.authorizePayment({ data: stored, context })).status, "canceled");
+    const expired = await provider.authorizePayment({ data: stored, context });
+    assert.equal(expired.status, "canceled");
+    assert.equal(expired.data.payable, false);
+    assert.equal((await provider.getPaymentStatus(expired)).status, "canceled");
+    await provider.deletePayment(expired);
     state.block++;
     state.balance = due;
     assert.equal((await provider.authorizePayment({ data: stored, context })).status, "requires_more");
